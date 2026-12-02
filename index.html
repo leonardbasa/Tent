@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Τέντα">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121416" media="(prefers-color-scheme: dark)">
+<title>Τέντα · Θερμοστάτης</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm control panel, numbers first, plain Greek.
+   IDEA: a wall thermostat: one big reading over a temperature scale.
+   PICTURE: the scale with heat / target / vent zones and the inside & outside pointers.
+   COLOUR: white and graphite; ember for the heater, air-blue for the fan and outside.
+   TYPE: Inter with tabular figures. LAYOUT: one column on phones, two columns from 900px. */
+:root{
+  --bg:#ffffff; --panel:#f4f5f6; --line:#e2e4e7; --ink:#15171a; --soft:#5d636b;
+  --ember:#e2531b; --ember-t:#fbe3d8; --air:#1784ad; --air-t:#d8eef6;
+  --good:#23915a; --warn:#b77d00; --bad:#cf3a2f; --target:#e9f5ee;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121416; --panel:#1b1e22; --line:#2c3036; --ink:#eceff1; --soft:#9aa1aa;
+    --ember:#ff7a45; --ember-t:#3a2219; --air:#4fb7dd; --air-t:#15303b;
+    --good:#4cc485; --warn:#e2b23c; --bad:#ff6b5f; --target:#17291f;
+    color-scheme:dark;
+  }
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-variant-numeric:tabular-nums;overflow-x:clip;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:6px 0 14px}
+header h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--panel);font-size:14px;font-weight:500;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--soft)}
+.pill.ok .dot{background:var(--good)} .pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--bad)}
+.clock{margin-left:auto;color:var(--soft);font-size:14px;white-space:nowrap}
+.grid{display:grid;gap:16px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--panel);border-radius:18px;padding:18px}
+.reading{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.big{font-size:clamp(64px,17vw,96px);line-height:.95;font-weight:600;letter-spacing:-.03em}
+.big sup{font-size:.42em;font-weight:500;vertical-align:.95em;margin-left:2px}
+.side{display:grid;gap:2px;padding-bottom:8px}
+.side b{font-size:26px;font-weight:600}
+.label{font-size:14px;color:var(--soft)}
+.out{margin-top:10px;display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
+.out span b{font-weight:600}
+.fig{position:relative;height:118px;margin-top:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin-top:4px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.minmax{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:12px}
+.minmax b{color:var(--ink);font-weight:600}
+.dev{display:grid;gap:12px}
+.devhead{display:flex;align-items:center;gap:12px}
+.devhead h2{font-size:18px;margin:0;font-weight:600}
+.state{margin-left:auto;font-weight:700;font-size:15px;padding:5px 12px;border-radius:999px;background:var(--bg);white-space:nowrap}
+.state.on.heat{background:var(--ember);color:#fff} .state.on.fan{background:var(--air);color:#fff}
+.why{font-size:15px;color:var(--soft);min-height:1.5em}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--bg);padding:5px;border-radius:14px}
+.seg button{min-height:46px;border:0;border-radius:10px;background:transparent;font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button.pending{outline:2px dashed var(--soft);outline-offset:-4px}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.stack{display:grid;gap:16px}
+.formgrid{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.row label{font-size:15px}
+.inp{display:flex;align-items:center;gap:6px}
+.inp input{width:92px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;text-align:right}
+.inp input[type=time]{width:112px;text-align:center}
+.inp small{width:34px;color:var(--soft);font-size:14px;white-space:nowrap}
+.formgrid h3{font-size:14px;font-weight:600;color:var(--soft);margin:8px 0 0}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:14px;color:var(--soft)}
+.msg{font-size:14px;font-weight:500}
+.msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tabs button{min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chart{position:relative;height:240px;margin-top:10px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--soft);font-size:15px;padding:20px}
+footer{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--soft);align-items:center}
+footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:pointer;padding:8px 0;font-size:13px}
+.banner{display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:var(--ember-t);font-size:15px}
+.banner.show{display:block}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:12px;font-size:14px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+.toast.show{opacity:1}
+#login{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;padding:20px;z-index:5}
+#login.show{display:grid}
+#login form{width:min(100%,380px);display:grid;gap:14px}
+#login h2{font-size:28px;line-height:1.1;margin:0 0 4px;font-weight:700}
+#login label{display:grid;gap:6px;font-size:15px}
+#login input[type=text],#login input[type=password]{min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:16px}
+.check{display:flex !important;align-items:center;gap:10px}
+.check input{width:20px;height:20px}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Τέντα</h1>
+    <span id="pill" class="pill"><span class="dot"></span><span id="pillText">Σύνδεση…</span></span>
+    <span id="clock" class="clock"></span>
+  </header>
+
+  <div id="banner" class="banner"></div>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="card" aria-label="Θερμοκρασία">
+        <div class="reading">
+          <div class="big" id="tin">--<sup>°C</sup></div>
+          <div class="side">
+            <span class="label">Υγρασία μέσα</span>
+            <b id="hin">--%</b>
+          </div>
+        </div>
+        <div class="out" id="outRow"><span class="label">Έξω από την τέντα:</span> <span id="outVal">--</span></div>
+        <div class="fig"><svg id="scale" role="img" aria-label="Κλίμακα θερμοκρασίας"></svg></div>
+        <div class="legend" id="legend"></div>
+        <div class="minmax" id="minmax"></div>
+      </section>
+
+      <section class="card dev" aria-label="Θερμαντικό">
+        <div class="devhead"><h2>Θερμαντικό</h2><span class="state heat" id="hState">--</span></div>
+        <div class="why" id="hWhy"></div>
+        <div class="seg" id="hSeg">
+          <button type="button" data-dev="heater" data-mode="OFF">OFF</button>
+          <button type="button" data-dev="heater" data-mode="ON">ON</button>
+          <button type="button" data-dev="heater" data-mode="AUTO">AUTO</button>
+        </div>
+      </section>
+
+      <section class="card dev" aria-label="Ανεμιστήρας">
+        <div class="devhead"><h2>Ανεμιστήρας</h2><span class="state fan" id="fState">--</span></div>
+        <div class="why" id="fWhy"></div>
+        <div class="seg" id="fSeg">
+          <button type="button" data-dev="fan" data-mode="OFF">OFF</button>
+          <button type="button" data-dev="fan" data-mode="ON">ON</button>
+          <button type="button" data-dev="fan" data-mode="AUTO">AUTO</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="card" aria-label="Ιστορικό">
+        <div class="devhead"><h2>Τελευταίες 24 ώρες</h2>
+          <div class="tabs"><button type="button" id="tabT" aria-pressed="true">°C</button><button type="button" id="tabH" aria-pressed="false">%</button></div>
+        </div>
+        <div class="chart"><svg id="chart" role="img" aria-label="Γράφημα 24 ωρών"></svg><div class="empty" id="chartEmpty">Περιμένω το ιστορικό από το ESP32…</div></div>
+        <div class="legend" id="chartLegend"></div>
+      </section>
+
+      <section class="card" aria-label="Ρυθμίσεις">
+        <div class="devhead"><h2>Όρια &amp; ωράριο</h2></div>
+        <form id="setForm" class="formgrid" novalidate>
+          <h3>Θερμαντικό (AUTO)</h3>
+          <div class="row"><label for="t_on">Ανάβει όταν πέσει στους</label><span class="inp"><input id="t_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="t_off">Σβήνει όταν φτάσει τους</label><span class="inp"><input id="t_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="t_min">Ελάχιστη θερμοκρασία (24ωρο)</label><span class="inp"><input id="t_min" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="antic">Πρόβλεψη (σβήνει νωρίτερα)</label><span class="inp"><input id="antic" type="number" step="0.5" inputmode="decimal"><small>λεπτά</small></span></div>
+          <div class="row"><label for="s_start">Ωράριο από</label><span class="inp"><input id="s_start" type="time"><small></small></span></div>
+          <div class="row"><label for="s_end">Ωράριο έως</label><span class="inp"><input id="s_end" type="time"><small></small></span></div>
+          <h3>Ανεμιστήρας (AUTO)</h3>
+          <div class="row"><label for="f_on">Ανάβει με διαφορά μέσα–έξω</label><span class="inp"><input id="f_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="f_off">Σβήνει με διαφορά κάτω από</label><span class="inp"><input id="f_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="f_max">Εξαερισμός όταν μέσα πάνω από</label><span class="inp"><input id="f_max" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="actions">
+            <button type="submit" class="btn primary" id="saveBtn" disabled>Αποθήκευση</button>
+            <button type="button" class="btn" id="undoBtn" disabled>Ακύρωση</button>
+            <span class="msg" id="formMsg"></span>
+          </div>
+          <p class="note">Ίδια ώρα «από» και «έως» = όλο το 24ωρο. Η ελάχιστη θερμοκρασία ισχύει πάντα στο AUTO, και εκτός ωραρίου.</p>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span id="devInfo"></span>
+    <span id="userInfo"></span>
+    <button type="button" id="logoutBtn">Αποσύνδεση</button>
+  </footer>
+</div>
+
+<div id="login">
+  <form id="loginForm">
+    <h2>Τέντα</h2>
+    <p class="note">Σύνδεση με τον χρήστη του EMQX (π.χ. <b>phone</b>).</p>
+    <label>Όνομα χρήστη<input type="text" id="lUser" autocomplete="username" autocapitalize="off" spellcheck="false" value="phone"></label>
+    <label>Κωδικός<input type="password" id="lPass" autocomplete="current-password"></label>
+    <label class="check"><input type="checkbox" id="lRemember" checked> Να με θυμάται αυτή η συσκευή</label>
+    <button type="submit" class="btn primary">Σύνδεση</button>
+    <span class="msg err" id="lMsg"></span>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js"></script>
+<script>
+{
+const CFG = {
+  url: 'wss://x9996a0d.ala.eu-central-1.emqxsl.com:8084/mqtt',
+  base: 'heater1'
+};
+const T = { state: CFG.base + '/state', cmd: CFG.base + '/cmd', online: CFG.base + '/online', hist: CFG.base + '/history' };
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+
+const WHY = {
+  'starting':'Εκκίνηση…','heating':'Ζεσταίνει, κάτω από το όριο','target reached':'Έφτασε τον στόχο',
+  'outside hours':'Εκτός ωραρίου','no time yet':'Περιμένει την ώρα από το internet',
+  'min temp protection':'Προστασία ελάχιστης θερμοκρασίας','anticipation':'Πρόβλεψη: σβήνει λίγο νωρίτερα',
+  'sensor error':'Σφάλμα αισθητήρα: σβηστό για ασφάλεια','safety max temp':'Ασφάλεια: πολύ υψηλή θερμοκρασία',
+  'off':'Κλειστό από εσένα','manual on':'Αναμμένο χειροκίνητα','waiting min time':'Περιμένει τον ελάχιστο χρόνο (1 λεπτό)',
+  'exhaust warm air':'Βγάζει τον ζεστό αέρα έξω','bring warm air':'Φέρνει ζεστό αέρα μέσα','balanced':'Ισορροπία μέσα–έξω',
+  'too hot inside':'Πολύ ζέστη μέσα: εξαερισμός','too hot (no outside sensor)':'Πολύ ζέστη μέσα: εξαερισμός',
+  'idle (no outside sensor)':'Σε αναμονή (χωρίς αισθητήρα έξω)'
+};
+const FIELDS = ['t_on','t_off','t_min','antic','f_on','f_off','f_max','s_start','s_end'];
+
+let client = null, user = '', st = null, stAt = 0, espOnline = null, hist = null;
+let connState = 'idle', lastErr = '', chartMode = 'T', formDirty = false, saving = false, sentSet = null, msgAtSubmit = '';
+const pending = { heater: null, fan: null };
+
+/* ---------- helpers ---------- */
+const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
+const f1 = v => num(v) === null ? '--' : Number(v).toFixed(1);
+function toast(text){
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function fresh(){ return st && (Date.now() - stAt) < 45000; }
+function canSend(){ return !!(client && client.connected && espOnline !== false); }
+function publish(obj){
+  if (!client || !client.connected) { toast('Δεν υπάρχει σύνδεση'); return false; }
+  client.publish(T.cmd, JSON.stringify(obj), { qos: 1 });
+  return true;
+}
+function upt(s){
+  s = num(s); if (s === null) return '';
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + 'μ ' : '') + h + 'ω ' + m + 'λ';
+}
+
+/* ---------- connection ---------- */
+function showLogin(msg){
+  $('login').classList.add('show');
+  $('lMsg').textContent = msg || '';
+  setTimeout(() => $('lPass').focus(), 50);
+}
+function connect(u, p){
+  if (typeof mqtt === 'undefined') { showLogin('Δεν φορτώθηκε η βιβλιοθήκη MQTT. Έλεγξε το internet και ξαναφόρτωσε.'); return; }
+  if (client) { try { client.end(true); } catch(e){} client = null; }
+  user = u; connState = 'connecting'; render();
+  const c = mqtt.connect(CFG.url, {
+    username: u, password: p,
+    clientId: 'phone-' + Math.random().toString(16).slice(2, 10),
+    clean: true, keepalive: 30, reconnectPeriod: 4000, connectTimeout: 10000, protocolVersion: 4
+  });
+  client = c;
+  c.on('connect', () => {
+    connState = 'online'; lastErr = '';
+    $('login').classList.remove('show');
+    c.subscribe([T.state, T.online, T.hist], { qos: 0 });
+    requestHistory();
+    render();
+  });
+  c.on('reconnect', () => { connState = 'connecting'; render(); });
+  c.on('offline', () => { connState = 'offline'; render(); });
+  c.on('close', () => { if (connState !== 'auth') { connState = 'offline'; render(); } });
+  c.on('error', err => {
+    const m = String((err && err.message) || err);
+    if (/auth|password|not authorized/i.test(m)) {
+      connState = 'auth';
+      try { c.end(true); } catch(e){}
+      if (client === c) client = null;
+      store.del('tent_pass');
+      showLogin('Λάθος όνομα χρήστη ή κωδικός.');
+    } else { lastErr = m; }
+    render();
+  });
+  c.on('message', (topic, payload) => onMsg(topic, payload.toString()));
+}
+function onMsg(topic, s){
+  if (topic === T.online) { espOnline = s.trim() === '1'; render(); return; }
+  let d; try { d = JSON.parse(s); } catch(e){ return; }
+  if (topic === T.state) {
+    st = d; stAt = Date.now();
+    for (const dev of ['heater','fan']) if (pending[dev] && st[dev + '_mode'] === pending[dev].mode) pending[dev] = null;
+    handleDeviceMsg();
+    fillForm();
+    render();
+  } else if (topic === T.hist) {
+    hist = d; drawChart();
+  }
+}
+function requestHistory(){ if (client && client.connected) client.publish(T.cmd, JSON.stringify({ get_history: true }), { qos: 1 }); }
+
+/* ---------- commands ---------- */
+function sendMode(dev, mode){
+  if (!canSend()) { toast('Το ESP32 δεν είναι συνδεδεμένο'); return; }
+  if (!publish({ [dev + '_mode']: mode })) return;
+  const p = { mode, t: Date.now() }; pending[dev] = p; render();
+  setTimeout(() => { if (pending[dev] === p) { pending[dev] = null; toast('Το ESP32 δεν απάντησε. Δοκίμασε ξανά.'); render(); } }, 8000);
+}
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => sendMode(b.dataset.dev, b.dataset.mode)));
+
+/* ---------- settings form ---------- */
+function fillForm(){
+  if (formDirty || !st || !st.set) return;
+  for (const k of FIELDS) { const el = $(k); if (st.set[k] !== undefined && document.activeElement !== el) el.value = st.set[k]; }
+}
+function formValues(){
+  const v = {};
+  for (const k of FIELDS) v[k] = (k === 's_start' || k === 's_end') ? $(k).value : num($(k).value);
+  return v;
+}
+function validate(v){
+  if (v.t_on === null || v.t_on < 5 || v.t_on > 30) return 'Το «ανάβει» πρέπει να είναι 5–30°C.';
+  if (v.t_off === null || v.t_off < v.t_on + 0.5 || v.t_off > 34) return 'Το «σβήνει» πρέπει να είναι τουλάχιστον 0.5° πάνω από το «ανάβει» και έως 34°C.';
+  if (v.t_min === null || v.t_min < 3 || v.t_min > v.t_on) return 'Η ελάχιστη πρέπει να είναι 3°C έως το «ανάβει».';
+  if (v.antic === null || v.antic < 0 || v.antic > 10) return 'Η πρόβλεψη πρέπει να είναι 0–10 λεπτά.';
+  if (v.f_on === null || v.f_on < 0.5 || v.f_on > 15) return 'Η διαφορά για ON πρέπει να είναι 0.5–15°C.';
+  if (v.f_off === null || v.f_off < 0 || v.f_off > v.f_on - 0.3) return 'Η διαφορά για OFF πρέπει να είναι μικρότερη από τη διαφορά για ON.';
+  if (v.f_max === null || v.f_max < 20 || v.f_max > 40) return 'Ο εξαερισμός πρέπει να είναι 20–40°C.';
+  if (!/^\d{2}:\d{2}$/.test(v.s_start) || !/^\d{2}:\d{2}$/.test(v.s_end)) return 'Συμπλήρωσε σωστά το ωράριο.';
+  return '';
+}
+function setDirty(d){
+  formDirty = d;
+  $('saveBtn').disabled = !d || saving;
+  $('undoBtn').disabled = !d || saving;
+}
+$('setForm').addEventListener('input', () => { setDirty(true); $('formMsg').textContent = ''; });
+$('undoBtn').addEventListener('click', () => { setDirty(false); fillForm(); $('formMsg').textContent = ''; });
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = formValues(), err = validate(v), m = $('formMsg');
+  if (err) { m.className = 'msg err'; m.textContent = err; return; }
+  if (!canSend()) { m.className = 'msg err'; m.textContent = 'Το ESP32 δεν είναι συνδεδεμένο.'; return; }
+  if (!publish({ set: v })) return;
+  saving = true; sentSet = v; msgAtSubmit = st ? st.msg : ''; setDirty(true);
+  m.className = 'msg'; m.textContent = 'Αποστολή…';
+  setTimeout(() => { if (saving) { saving = false; setDirty(true); m.className = 'msg err'; m.textContent = 'Δεν ήρθε απάντηση. Δοκίμασε ξανά.'; } }, 8000);
+});
+function setMatches(a, b){
+  if (!a || !b) return false;
+  return FIELDS.every(k => (k === 's_start' || k === 's_end') ? a[k] === b[k] : Math.abs(Number(a[k]) - Number(b[k])) < 0.01);
+}
+function handleDeviceMsg(){
+  if (!saving || !st || !st.set) return;
+  const m = $('formMsg');
+  if (setMatches(st.set, sentSet)) {
+    saving = false; setDirty(false); m.className = 'msg ok'; m.textContent = 'Αποθηκεύτηκε ✓'; toast('Οι ρυθμίσεις αποθηκεύτηκαν');
+  } else if (typeof st.msg === 'string' && st.msg.indexOf('error') === 0 && st.msg !== msgAtSubmit) {
+    saving = false; setDirty(true); m.className = 'msg err'; m.textContent = 'Το ESP32 απέρριψε: ' + st.msg.replace(/^error:\s*/, '');
+  }
+}
+
+/* ---------- render ---------- */
+function render(){
+  const pill = $('pill'), pt = $('pillText');
+  let cls = '', txt = '';
+  if (connState === 'connecting' || connState === 'idle') { txt = 'Σύνδεση…'; cls = 'warn'; }
+  else if (connState !== 'online') { txt = 'Χωρίς σύνδεση'; cls = 'bad'; }
+  else if (espOnline === false) { txt = 'ESP32 εκτός'; cls = 'bad'; }
+  else if (!st) { txt = 'Περιμένω δεδομένα'; cls = 'warn'; }
+  else if (!fresh()) { txt = 'Παλιά δεδομένα'; cls = 'warn'; }
+  else { txt = 'Online'; cls = 'ok'; }
+  pill.className = 'pill ' + cls; pt.textContent = txt;
+
+  const ban = $('banner');
+  let b = '';
+  if (connState === 'online' && espOnline === false) b = 'Το ESP32 δεν είναι συνδεδεμένο στο internet. Ο θερμοστάτης συνεχίζει να δουλεύει μόνος του, αλλά δεν μπορείς να στείλεις εντολές.';
+  else if (st && st.in_ok === false) b = 'Σφάλμα αισθητήρα μέσα στην τέντα: το θερμαντικό μένει σβηστό για ασφάλεια.';
+  else if (connState === 'offline' && lastErr) b = 'Πρόβλημα σύνδεσης: ' + lastErr;
+  ban.textContent = b; ban.classList.toggle('show', !!b);
+
+  $('clock').textContent = st ? ((st.time_ok ? st.time : '--:--') + (st.time_ok ? (st.in_hours ? ' · εντός ωραρίου' : ' · εκτός ωραρίου') : '')) : '';
+
+  const tin = st && st.in_ok ? num(st.t_in) : null;
+  $('tin').innerHTML = '';
+  $('tin').append(tin === null ? '--' : tin.toFixed(1));
+  const sup = document.createElement('sup'); sup.textContent = '°C'; $('tin').append(sup);
+  $('hin').textContent = st && st.in_ok && num(st.h_in) !== null ? Math.round(st.h_in) + '%' : '--%';
+
+  const ov = $('outVal');
+  if (!st) ov.textContent = '--';
+  else if (st.out_ok) ov.textContent = f1(st.t_out) + '°C · ' + Math.round(st.h_out) + '%';
+  else ov.textContent = st.out_present ? 'σφάλμα αισθητήρα' : 'δεν έχει συνδεθεί αισθητήρας';
+
+  const mm = $('minmax'); mm.innerHTML = '';
+  if (st) {
+    const add = (lab, a, bb) => { if (num(a) === null) return; const s = document.createElement('span'); s.append(lab + ' '); const bt = document.createElement('b'); bt.textContent = f1(a) + '° / ' + f1(bb) + '°'; s.append(bt); mm.append(s); };
+    add('Σήμερα μέσα min/max', st.min_in, st.max_in);
+    add('Έξω min/max', st.min_out, st.max_out);
+  }
+
+  renderDev('heater', 'h', 'heat');
+  renderDev('fan', 'f', 'fan');
+
+  $('devInfo').textContent = st ? ('ESP32 σε λειτουργία ' + upt(st.uptime) + (num(st.rssi) !== null ? ' · WiFi ' + st.rssi + ' dBm' : '')) : '';
+  $('userInfo').textContent = user ? 'Χρήστης: ' + user : '';
+  drawScale();
+}
+function renderDev(dev, p, kind){
+  const on = st ? !!st[dev] : false;
+  const s = $(p + 'State');
+  s.textContent = st ? (on ? 'ΑΝΑΜΜΕΝΟ' : 'ΣΒΗΣΤΟ') : '--';
+  s.className = 'state ' + kind + (on ? ' on' : '');
+  const why = st ? st[dev + '_why'] : '';
+  $(p + 'Why').textContent = st ? (WHY[why] || why || '') : '';
+  const mode = pending[dev] ? pending[dev].mode : (st ? st[dev + '_mode'] : '');
+  document.querySelectorAll('#' + p + 'Seg button').forEach(b => {
+    b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false');
+    b.classList.toggle('pending', !!(pending[dev] && b.dataset.mode === pending[dev].mode));
+    b.disabled = !canSend();
+  });
+}
+
+/* ---------- the scale ---------- */
+function drawScale(){
+  const svg = $('scale'), W = svg.clientWidth || 340, H = svg.clientHeight || 118;
+  const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue(n).trim();
+  const set = st && st.set ? st.set : { t_on: 18, t_off: 20, t_min: 12, f_max: 30 };
+  const tin = st && st.in_ok ? num(st.t_in) : null, tout = st && st.out_ok ? num(st.t_out) : null;
+  let lo = 5, hi = 35;
+  [tin, tout].forEach(v => { if (v !== null) { lo = Math.min(lo, Math.floor(v - 2)); hi = Math.max(hi, Math.ceil(v + 2)); } });
+  const padL = 8, padR = 8, y = 62, h = 14;
+  const X = v => padL + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - padL - padR);
+  const ton = num(set.t_on), toff = num(set.t_off), fmax = num(set.f_max), tmin = num(set.t_min);
+  let g = '';
+  g += `<rect x="${padL}" y="${y}" width="${W - padL - padR}" height="${h}" rx="7" fill="${C('--bg')}" stroke="${C('--line')}"/>`;
+  if (ton !== null) g += `<rect x="${padL}" y="${y}" width="${X(ton) - padL}" height="${h}" rx="7" fill="${C('--ember-t')}"/>`;
+  if (ton !== null && toff !== null) g += `<rect x="${X(ton)}" y="${y}" width="${X(toff) - X(ton)}" height="${h}" fill="${C('--target')}" stroke="${C('--good')}" stroke-width="1.5"/>`;
+  if (fmax !== null) g += `<rect x="${X(fmax)}" y="${y}" width="${W - padR - X(fmax)}" height="${h}" rx="7" fill="${C('--air-t')}"/>`;
+  if (tmin !== null) g += `<line x1="${X(tmin)}" x2="${X(tmin)}" y1="${y - 4}" y2="${y + h + 4}" stroke="${C('--air')}" stroke-width="2"/>`;
+  const step = W < 420 ? 10 : 5;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    g += `<line x1="${X(v)}" x2="${X(v)}" y1="${y + h + 3}" y2="${y + h + 9}" stroke="${C('--soft')}"/>`;
+    g += `<text x="${X(v)}" y="${y + h + 24}" font-size="12" text-anchor="middle" fill="${C('--soft')}">${v}°</text>`;
+  }
+  if (tout !== null) {
+    g += `<line x1="${X(tout)}" x2="${X(tout)}" y1="${y - 2}" y2="${y + h + 2}" stroke="${C('--air')}" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<circle cx="${X(tout)}" cy="${y + h / 2}" r="5" fill="${C('--bg')}" stroke="${C('--air')}" stroke-width="2.5"/>`;
+  }
+  if (tin !== null) {
+    const x = X(tin), anchor = x < 40 ? 'start' : (x > W - 40 ? 'end' : 'middle');
+    g += `<line x1="${x}" x2="${x}" y1="${y - 14}" y2="${y + h + 2}" stroke="${C('--ink')}" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<path d="M${x - 7} ${y - 20} L${x + 7} ${y - 20} L${x} ${y - 11} Z" fill="${C('--ink')}"/>`;
+    g += `<text x="${x}" y="${y - 28}" font-size="15" font-weight="700" text-anchor="${anchor}" fill="${C('--ink')}">μέσα ${tin.toFixed(1)}°</text>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  const lg = $('legend');
+  lg.innerHTML = '';
+  const item = (col, text) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = col; s.append(i, text); lg.append(s); };
+  if (ton !== null) item(C('--ember-t'), 'Ζέσταμα ≤ ' + ton + '°');
+  if (ton !== null && toff !== null) item(C('--target'), 'Στόχος ' + ton + '–' + toff + '°');
+  if (fmax !== null) item(C('--air-t'), 'Εξαερισμός ≥ ' + fmax + '°');
+  if (tmin !== null) item(C('--air'), 'Ελάχιστη ' + tmin + '°');
+}
+const roScale = new ResizeObserver(() => drawScale()); roScale.observe($('scale'));
+
+/* ---------- 24h chart ---------- */
+function drawChart(){
+  const svg = $('chart'), empty = $('chartEmpty');
+  const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue(n).trim();
+  const W = svg.clientWidth || 340, H = svg.clientHeight || 240;
+  const lg = $('chartLegend'); lg.innerHTML = '';
+  const arr = k => (hist && Array.isArray(hist[k])) ? hist[k] : [];
+  const n = arr('t_in').length;
+  if (!hist || n < 2) {
+    svg.innerHTML = '';
+    empty.style.display = 'grid';
+    empty.textContent = hist ? 'Το ιστορικό γεμίζει: ένα σημείο κάθε 5 λεπτά από την τελευταία επανεκκίνηση του ESP32.' : 'Περιμένω το ιστορικό από το ESP32…';
+    return;
+  }
+  empty.style.display = 'none';
+  const isT = chartMode === 'T';
+  const series = isT ? [{ k: 't_in', col: C('--ember'), name: 'Μέσα' }, { k: 't_out', col: C('--air'), name: 'Έξω', dash: '5 4' }]
+                     : [{ k: 'h_in', col: C('--air'), name: 'Υγρασία μέσα' }];
+  let vals = [];
+  series.forEach(s => arr(s.k).forEach(v => { if (num(v) !== null) vals.push(Number(v)); }));
+  const set = st && st.set ? st.set : null;
+  if (isT && set) { if (num(set.t_on) !== null) vals.push(Number(set.t_on)); if (num(set.t_off) !== null) vals.push(Number(set.t_off)); }
+  if (!vals.length) vals = [0, 1];
+  let vmin = Math.min(...vals), vmax = Math.max(...vals);
+  const padv = isT ? 1 : 5; vmin = Math.floor(vmin - padv); vmax = Math.ceil(vmax + padv);
+  if (!isT) { vmin = Math.max(0, vmin); vmax = Math.min(100, vmax); }
+  const L = 34, R = 8, Tp = 10, stripH = 8, B = 44, plotB = H - B;
+  const X = i => L + i / (n - 1) * (W - L - R);
+  const Y = v => Tp + (vmax - v) / (vmax - vmin || 1) * (plotB - Tp);
+  let g = '';
+  const ystep = (vmax - vmin) > 20 ? 10 : (vmax - vmin) > 8 ? 5 : 2;
+  for (let v = Math.ceil(vmin / ystep) * ystep; v <= vmax; v += ystep) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C('--line')}"/>`;
+    g += `<text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="${C('--soft')}">${v}${isT ? '°' : '%'}</text>`;
+  }
+  if (isT && set) {
+    [['t_on', C('--ember')], ['t_off', C('--good')]].forEach(([k, col]) => {
+      const v = num(set[k]); if (v === null) return;
+      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-dasharray="3 4" opacity=".7"/>`;
+    });
+  }
+  series.forEach(s => {
+    let d = '', pen = false;
+    arr(s.k).forEach((v, i) => { const nv = num(v); if (nv === null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(nv).toFixed(1); pen = true; });
+    if (d) g += `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''}/>`;
+  });
+  const strip = (k, col, yy) => {
+    const a = arr(k); let i = 0;
+    while (i < a.length) {
+      if (Number(a[i]) === 1) { let j = i; while (j + 1 < a.length && Number(a[j + 1]) === 1) j++;
+        const x1 = X(i) - (W - L - R) / (n - 1) / 2, x2 = X(j) + (W - L - R) / (n - 1) / 2;
+        g += `<rect x="${Math.max(L, x1)}" y="${yy}" width="${Math.max(2, Math.min(W - R, x2) - Math.max(L, x1))}" height="${stripH}" rx="3" fill="${col}"/>`; i = j + 1; }
+      else i++;
+    }
+  };
+  g += `<line x1="${L}" x2="${W - R}" y1="${plotB + 4}" y2="${plotB + 4}" stroke="${C('--line')}"/>`;
+  strip('heat', C('--ember'), plotB + 8);
+  strip('fan', C('--air'), plotB + 8 + stripH + 3);
+  const last = num(hist.last), iv = num(hist.interval) || 300;
+  const labels = W < 420 ? 3 : 5;
+  for (let k = 0; k < labels; k++) {
+    const i = Math.round(k / (labels - 1) * (n - 1));
+    let txt;
+    if (last) { const t = new Date((last - (n - 1 - i) * iv) * 1000); txt = t.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' }); }
+    else { const hrs = ((n - 1 - i) * iv / 3600); txt = hrs < 0.05 ? 'τώρα' : '−' + hrs.toFixed(hrs < 10 ? 1 : 0) + 'ω'; }
+    const anchor = k === 0 ? 'start' : (k === labels - 1 ? 'end' : 'middle');
+    g += `<text x="${X(i)}" y="${H - 4}" font-size="11" text-anchor="${anchor}" fill="${C('--soft')}">${txt}</text>`;
+  }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+  const item = (col, text, dash) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = col; if (dash) i.style.opacity = '.6'; s.append(i, text); lg.append(s); };
+  series.forEach(s => item(s.col, s.name, s.dash));
+  item(C('--ember'), 'Θερμαντικό αναμμένο (λωρίδα)');
+  item(C('--air'), 'Ανεμιστήρας αναμμένος (λωρίδα)');
+}
+const roChart = new ResizeObserver(() => drawChart()); roChart.observe($('chart'));
+$('tabT').addEventListener('click', () => { chartMode = 'T'; $('tabT').setAttribute('aria-pressed', 'true'); $('tabH').setAttribute('aria-pressed', 'false'); drawChart(); });
+$('tabH').addEventListener('click', () => { chartMode = 'H'; $('tabH').setAttribute('aria-pressed', 'true'); $('tabT').setAttribute('aria-pressed', 'false'); drawChart(); });
+
+/* ---------- login / logout ---------- */
+$('loginForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const u = $('lUser').value.trim(), p = $('lPass').value;
+  if (!u || !p) { $('lMsg').textContent = 'Συμπλήρωσε όνομα και κωδικό.'; return; }
+  if ($('lRemember').checked) { store.set('tent_user', u); store.set('tent_pass', p); } else { store.del('tent_pass'); store.set('tent_user', u); }
+  $('lMsg').textContent = '';
+  connect(u, p);
+});
+$('logoutBtn').addEventListener('click', () => {
+  store.del('tent_pass');
+  if (client) { try { client.end(true); } catch(e){} client = null; }
+  connState = 'idle'; st = null; hist = null; espOnline = null; render(); drawChart();
+  showLogin('');
+});
+
+/* ---------- timers ---------- */
+setInterval(render, 5000);
+setInterval(requestHistory, 300000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { requestHistory(); render(); } });
+if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { render(); drawChart(); }); }
+
+/* ---------- start ---------- */
+const su = store.get('tent_user'), sp = store.get('tent_pass');
+if (su) $('lUser').value = su;
+render();
+if (su && sp) connect(su, sp); else showLogin('');
+}
+</script>
+</body>
+</html>
