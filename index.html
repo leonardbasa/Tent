@@ -184,12 +184,14 @@ footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:p
           <div class="row"><label for="f_on">Ανάβει με διαφορά μέσα–έξω</label><span class="inp"><input id="f_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
           <div class="row"><label for="f_off">Σβήνει με διαφορά κάτω από</label><span class="inp"><input id="f_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
           <div class="row"><label for="f_max">Εξαερισμός όταν μέσα πάνω από</label><span class="inp"><input id="f_max" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="h_on">Ανάβει όταν η υγρασία φτάσει</label><span class="inp"><input id="h_on" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
+          <div class="row"><label for="h_off">Σβήνει όταν η υγρασία πέσει στο</label><span class="inp"><input id="h_off" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
           <div class="actions">
             <button type="submit" class="btn primary" id="saveBtn" disabled>Αποθήκευση</button>
             <button type="button" class="btn" id="undoBtn" disabled>Ακύρωση</button>
             <span class="msg" id="formMsg"></span>
           </div>
-          <p class="note">Ίδια ώρα «από» και «έως» = όλο το 24ωρο. Η ελάχιστη θερμοκρασία ισχύει πάντα στο AUTO, και εκτός ωραρίου.</p>
+          <p class="note">Ίδια ώρα «από» και «έως» = όλο το 24ωρο. Η ελάχιστη θερμοκρασία ισχύει πάντα στο AUTO, και εκτός ωραρίου. Ο ανεμιστήρας δεν εξαερίζει για υγρασία όταν μέσα είναι κοντά στην ελάχιστη θερμοκρασία· με αισθητήρα έξω, ούτε όταν ο αέρας έξω είναι πιο υγρός. Υγρασία «ανάβει» 100% = κλειστό.</p>
         </form>
       </section>
     </div>
@@ -239,9 +241,11 @@ const WHY = {
   'off':'Κλειστό από εσένα','manual on':'Αναμμένο χειροκίνητα','waiting min time':'Περιμένει τον ελάχιστο χρόνο (1 λεπτό)',
   'exhaust warm air':'Βγάζει τον ζεστό αέρα έξω','bring warm air':'Φέρνει ζεστό αέρα μέσα','balanced':'Ισορροπία μέσα–έξω',
   'too hot inside':'Πολύ ζέστη μέσα: εξαερισμός','too hot (no outside sensor)':'Πολύ ζέστη μέσα: εξαερισμός',
-  'idle (no outside sensor)':'Σε αναμονή (χωρίς αισθητήρα έξω)'
+  'idle (no outside sensor)':'Σε αναμονή (χωρίς αισθητήρα έξω)',
+  'humidity high':'Υψηλή υγρασία: εξαερισμός','too cold to vent':'Υψηλή υγρασία, αλλά πολύ κρύο για εξαερισμό',
+  'outside air wetter':'Υψηλή υγρασία, αλλά ο αέρας έξω είναι πιο υγρός'
 };
-const FIELDS = ['t_on','t_off','t_min','antic','f_on','f_off','f_max','s_start','s_end'];
+const FIELDS = ['t_on','t_off','t_min','antic','f_on','f_off','f_max','h_on','h_off','s_start','s_end'];
 
 let client = null, user = '', st = null, stAt = 0, espOnline = null, hist = null;
 let connState = 'idle', lastErr = '', chartMode = 'T', formDirty = false, saving = false, sentSet = null, msgAtSubmit = '';
@@ -348,6 +352,8 @@ function validate(v){
   if (v.f_on === null || v.f_on < 0.5 || v.f_on > 15) return 'Η διαφορά για ON πρέπει να είναι 0.5–15°C.';
   if (v.f_off === null || v.f_off < 0 || v.f_off > v.f_on - 0.3) return 'Η διαφορά για OFF πρέπει να είναι μικρότερη από τη διαφορά για ON.';
   if (v.f_max === null || v.f_max < 20 || v.f_max > 40) return 'Ο εξαερισμός πρέπει να είναι 20–40°C.';
+  if (v.h_on === null || v.h_on < 40 || v.h_on > 100) return 'Η υγρασία «ανάβει» πρέπει να είναι 40–100%.';
+  if (v.h_off === null || v.h_off < 30 || v.h_off > v.h_on - 2) return 'Η υγρασία «σβήνει» πρέπει να είναι 30% και τουλάχιστον 2% κάτω από το «ανάβει».';
   if (!/^\d{2}:\d{2}$/.test(v.s_start) || !/^\d{2}:\d{2}$/.test(v.s_end)) return 'Συμπλήρωσε σωστά το ωράριο.';
   return '';
 }
@@ -508,7 +514,7 @@ function drawChart(){
   let vals = [];
   series.forEach(s => arr(s.k).forEach(v => { if (num(v) !== null) vals.push(Number(v)); }));
   const set = st && st.set ? st.set : null;
-  if (isT && set) { if (num(set.t_on) !== null) vals.push(Number(set.t_on)); if (num(set.t_off) !== null) vals.push(Number(set.t_off)); }
+  if (set) (isT ? ['t_on', 't_off'] : ['h_on', 'h_off']).forEach(k => { const v = num(set[k]); if (v !== null && v < 100) vals.push(v); });
   if (!vals.length) vals = [0, 1];
   let vmin = Math.min(...vals), vmax = Math.max(...vals);
   const padv = isT ? 1 : 5; vmin = Math.floor(vmin - padv); vmax = Math.ceil(vmax + padv);
@@ -522,9 +528,9 @@ function drawChart(){
     g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C('--line')}"/>`;
     g += `<text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="${C('--soft')}">${v}${isT ? '°' : '%'}</text>`;
   }
-  if (isT && set) {
-    [['t_on', C('--ember')], ['t_off', C('--good')]].forEach(([k, col]) => {
-      const v = num(set[k]); if (v === null) return;
+  if (set) {
+    (isT ? [['t_on', C('--ember')], ['t_off', C('--good')]] : [['h_on', C('--air')], ['h_off', C('--good')]]).forEach(([k, col]) => {
+      const v = num(set[k]); if (v === null || v < vmin || v > vmax) return;
       g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-dasharray="3 4" opacity=".7"/>`;
     });
   }
