@@ -14,21 +14,20 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm control panel, numbers first, plain Greek.
-   IDEA: a wall thermostat: one big reading over a temperature scale.
-   PICTURE: the scale with heat / target / vent zones and the inside & outside pointers.
-   COLOUR: white and graphite; ember for the heater, air-blue for the fan and outside.
+   IDEA: a wall thermostat: big readings over clear scales, history you can read at a glance.
+   COLOUR: white and graphite; ember for heat/temperature, air-blue for fan/humidity, green for target.
    TYPE: Inter with tabular figures. LAYOUT: one column on phones, two columns from 900px. */
 :root{
   --bg:#ffffff; --panel:#f4f5f6; --line:#e2e4e7; --ink:#15171a; --soft:#5d636b;
   --ember:#e2531b; --ember-t:#fbe3d8; --air:#1784ad; --air-t:#d8eef6;
-  --good:#23915a; --warn:#b77d00; --bad:#cf3a2f; --target:#e9f5ee;
+  --good:#23915a; --warn:#b77d00; --bad:#cf3a2f; --target:#e3f3e9;
   color-scheme:light;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121416; --panel:#1b1e22; --line:#2c3036; --ink:#eceff1; --soft:#9aa1aa;
     --ember:#ff7a45; --ember-t:#3a2219; --air:#4fb7dd; --air-t:#15303b;
-    --good:#4cc485; --warn:#e2b23c; --bad:#ff6b5f; --target:#17291f;
+    --good:#4cc485; --warn:#e2b23c; --bad:#ff6b5f; --target:#173323;
     color-scheme:dark;
   }
 }
@@ -46,24 +45,24 @@ header h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;letter-spacing
 .pill.ok .dot{background:var(--good)} .pill.warn .dot{background:var(--warn)} .pill.bad .dot{background:var(--bad)}
 .clock{margin-left:auto;color:var(--soft);font-size:14px;white-space:nowrap}
 .grid{display:grid;gap:16px}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}}
 .card{background:var(--panel);border-radius:18px;padding:18px}
-.reading{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
-.big{font-size:clamp(64px,17vw,96px);line-height:.95;font-weight:600;letter-spacing:-.03em}
-.big sup{font-size:.42em;font-weight:500;vertical-align:.95em;margin-left:2px}
-.side{display:grid;gap:2px;padding-bottom:8px}
-.side b{font-size:26px;font-weight:600}
+.readings{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:end}
+.big{font-size:clamp(58px,16vw,92px);line-height:.95;font-weight:600;letter-spacing:-.03em;white-space:nowrap}
+.big sup{font-size:.4em;font-weight:500;vertical-align:.95em;margin-left:2px}
+.mid{font-size:clamp(38px,10vw,56px);line-height:1;font-weight:600;letter-spacing:-.02em;white-space:nowrap}
+.mid small{font-size:.5em;font-weight:500}
 .label{font-size:14px;color:var(--soft)}
-.out{margin-top:10px;display:flex;gap:18px;flex-wrap:wrap;font-size:15px}
-.out span b{font-weight:600}
-.fig{position:relative;height:118px;margin-top:14px}
+.fig{position:relative;height:74px;margin-top:6px}
 .fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin-top:4px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.minmax{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:12px}
+.figlabel{font-size:13px;font-weight:600;color:var(--soft);margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);margin-top:2px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.ln{height:0;border-top:2px dashed;border-radius:0;vertical-align:3px}
+.minmax{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--soft);margin-top:14px}
 .minmax b{color:var(--ink);font-weight:600}
 .dev{display:grid;gap:12px}
-.devhead{display:flex;align-items:center;gap:12px}
+.devhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .devhead h2{font-size:18px;margin:0;font-weight:600}
 .state{margin-left:auto;font-weight:700;font-size:15px;padding:5px 12px;border-radius:999px;background:var(--bg);white-space:nowrap}
 .state.on.heat{background:var(--ember);color:#fff} .state.on.fan{background:var(--air);color:#fff}
@@ -73,29 +72,37 @@ header h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;letter-spacing
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .seg button.pending{outline:2px dashed var(--soft);outline-offset:-4px}
 .seg button:disabled{opacity:.45;cursor:not-allowed}
-.seg button:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+.seg button:focus-visible,.btn:focus-visible,input:focus-visible,.tabs button:focus-visible{outline:3px solid var(--air);outline-offset:2px}
 .stack{display:grid;gap:16px}
 .formgrid{display:grid;gap:10px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
 .row label{font-size:15px}
 .inp{display:flex;align-items:center;gap:6px}
 .inp input{width:92px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px;text-align:right}
-.inp input[type=time]{width:112px;text-align:center}
-.inp small{width:34px;color:var(--soft);font-size:14px;white-space:nowrap}
-.formgrid h3{font-size:14px;font-weight:600;color:var(--soft);margin:8px 0 0}
+.inp input[type=time]{width:128px;text-align:center}
+.inp small{width:26px;color:var(--soft);font-size:14px;white-space:nowrap}
+.formgrid h3{font-size:15px;font-weight:600;margin:10px 0 0;display:flex;align-items:center;gap:8px}
+.formgrid h3 i{width:10px;height:10px;border-radius:50%}
+.formgrid h4{font-size:13px;font-weight:600;color:var(--soft);margin:2px 0 -4px;text-transform:uppercase;letter-spacing:.04em}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;align-items:center}
 .btn{min-height:46px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
 .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.note{font-size:14px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin:4px 0 0}
 .msg{font-size:14px;font-weight:500}
 .msg.err{color:var(--bad)} .msg.ok{color:var(--good)}
-.tabs{display:flex;gap:6px;margin-left:auto}
-.tabs button{min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--bg);font-weight:600;font-size:14px;cursor:pointer}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--bg);padding:4px;border-radius:12px}
+.tabs button{min-height:34px;padding:0 12px;border-radius:9px;border:0;background:transparent;font-weight:600;font-size:14px;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chart{position:relative;height:240px;margin-top:10px}
-.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+.readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-top:12px;min-height:28px;font-size:15px}
+.readout .when{font-weight:600}
+.readout .v{font-weight:700;font-size:18px}
+.readout .tag{font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--soft)}
+.readout .tag.on.heat{background:var(--ember);color:#fff} .readout .tag.on.fan{background:var(--air);color:#fff}
+.chart{position:relative;height:420px;margin-top:6px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--soft);font-size:15px;padding:20px}
+.hint{font-size:13px;color:var(--soft);margin-top:6px}
 footer{margin-top:18px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--soft);align-items:center}
 footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:pointer;padding:8px 0;font-size:13px}
 .banner{display:none;margin-bottom:14px;padding:12px 16px;border-radius:14px;background:var(--ember-t);font-size:15px}
@@ -126,17 +133,17 @@ footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:p
 
   <div class="grid">
     <div class="stack">
-      <section class="card" aria-label="Θερμοκρασία">
-        <div class="reading">
-          <div class="big" id="tin">--<sup>°C</sup></div>
-          <div class="side">
-            <span class="label">Υγρασία μέσα</span>
-            <b id="hin">--%</b>
-          </div>
+      <section class="card" aria-label="Μετρήσεις">
+        <div class="readings">
+          <div><span class="label">Θερμοκρασία</span><div class="big" id="tNow">--<sup>°C</sup></div></div>
+          <div><span class="label">Υγρασία</span><div class="mid" id="hNow">--<small>%</small></div></div>
         </div>
-        <div class="out" id="outRow"><span class="label">Έξω από την τέντα:</span> <span id="outVal">--</span></div>
-        <div class="fig"><svg id="scale" role="img" aria-label="Κλίμακα θερμοκρασίας"></svg></div>
-        <div class="legend" id="legend"></div>
+        <div class="figlabel">Όρια θερμοκρασίας</div>
+        <div class="fig"><svg id="scaleT" role="img" aria-label="Κλίμακα θερμοκρασίας"></svg></div>
+        <div class="legend" id="legendT"></div>
+        <div class="figlabel">Όρια υγρασίας</div>
+        <div class="fig"><svg id="scaleH" role="img" aria-label="Κλίμακα υγρασίας"></svg></div>
+        <div class="legend" id="legendH"></div>
         <div class="minmax" id="minmax"></div>
       </section>
 
@@ -163,35 +170,43 @@ footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:p
 
     <div class="stack">
       <section class="card" aria-label="Ιστορικό">
-        <div class="devhead"><h2>Τελευταίες 24 ώρες</h2>
-          <div class="tabs"><button type="button" id="tabT" aria-pressed="true">°C</button><button type="button" id="tabH" aria-pressed="false">%</button></div>
+        <div class="devhead"><h2>Ιστορικό</h2>
+          <div class="tabs" role="group" aria-label="Διάστημα">
+            <button type="button" data-h="3" aria-pressed="false">3 ώρες</button>
+            <button type="button" data-h="12" aria-pressed="false">12 ώρες</button>
+            <button type="button" data-h="24" aria-pressed="true">24 ώρες</button>
+          </div>
         </div>
-        <div class="chart"><svg id="chart" role="img" aria-label="Γράφημα 24 ωρών"></svg><div class="empty" id="chartEmpty">Περιμένω το ιστορικό από το ESP32…</div></div>
+        <div class="readout" id="readout"></div>
+        <div class="chart" id="chartBox"><svg id="chart" role="img" aria-label="Γράφημα ιστορικού"></svg><div class="empty" id="chartEmpty">Περιμένω το ιστορικό από το ESP32…</div></div>
         <div class="legend" id="chartLegend"></div>
+        <div class="hint">Άγγιξε ή σύρε πάνω στο γράφημα για να δεις τις τιμές μιας συγκεκριμένης ώρας.</div>
       </section>
 
       <section class="card" aria-label="Ρυθμίσεις">
-        <div class="devhead"><h2>Όρια &amp; ωράριο</h2></div>
+        <div class="devhead"><h2>Ρυθμίσεις</h2></div>
         <form id="setForm" class="formgrid" novalidate>
-          <h3>Θερμαντικό (AUTO)</h3>
+          <h3><i style="background:var(--ember)"></i>Θερμαντικό (AUTO)</h3>
           <div class="row"><label for="t_on">Ανάβει όταν πέσει στους</label><span class="inp"><input id="t_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
           <div class="row"><label for="t_off">Σβήνει όταν φτάσει τους</label><span class="inp"><input id="t_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
-          <div class="row"><label for="t_min">Ελάχιστη θερμοκρασία (24ωρο)</label><span class="inp"><input id="t_min" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
-          <div class="row"><label for="antic">Πρόβλεψη (σβήνει νωρίτερα)</label><span class="inp"><input id="antic" type="number" step="0.5" inputmode="decimal"><small>λεπτά</small></span></div>
+          <div class="row"><label for="t_min">Ελάχιστη θερμοκρασία (όλο το 24ωρο)</label><span class="inp"><input id="t_min" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
           <div class="row"><label for="s_start">Ωράριο από</label><span class="inp"><input id="s_start" type="time"><small></small></span></div>
           <div class="row"><label for="s_end">Ωράριο έως</label><span class="inp"><input id="s_end" type="time"><small></small></span></div>
-          <h3>Ανεμιστήρας (AUTO)</h3>
-          <div class="row"><label for="f_on">Ανάβει με διαφορά μέσα–έξω</label><span class="inp"><input id="f_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
-          <div class="row"><label for="f_off">Σβήνει με διαφορά κάτω από</label><span class="inp"><input id="f_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
-          <div class="row"><label for="f_max">Εξαερισμός όταν μέσα πάνω από</label><span class="inp"><input id="f_max" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
-          <div class="row"><label for="h_on">Ανάβει όταν η υγρασία φτάσει</label><span class="inp"><input id="h_on" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
-          <div class="row"><label for="h_off">Σβήνει όταν η υγρασία πέσει στο</label><span class="inp"><input id="h_off" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
+
+          <h3><i style="background:var(--air)"></i>Ανεμιστήρας (AUTO, όλο το 24ωρο)</h3>
+          <h4>Θερμοκρασία</h4>
+          <div class="row"><label for="f_on">Ανάβει όταν φτάσει τους</label><span class="inp"><input id="f_on" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <div class="row"><label for="f_off">Σβήνει όταν πέσει στους</label><span class="inp"><input id="f_off" type="number" step="0.5" inputmode="decimal"><small>°C</small></span></div>
+          <h4>Υγρασία</h4>
+          <div class="row"><label for="h_on">Ανάβει όταν φτάσει</label><span class="inp"><input id="h_on" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
+          <div class="row"><label for="h_off">Σβήνει όταν πέσει στο</label><span class="inp"><input id="h_off" type="number" step="1" inputmode="numeric"><small>%</small></span></div>
+
           <div class="actions">
             <button type="submit" class="btn primary" id="saveBtn" disabled>Αποθήκευση</button>
             <button type="button" class="btn" id="undoBtn" disabled>Ακύρωση</button>
             <span class="msg" id="formMsg"></span>
           </div>
-          <p class="note">Ίδια ώρα «από» και «έως» = όλο το 24ωρο. Η ελάχιστη θερμοκρασία ισχύει πάντα στο AUTO, και εκτός ωραρίου. Ο ανεμιστήρας δεν εξαερίζει για υγρασία όταν μέσα είναι κοντά στην ελάχιστη θερμοκρασία· με αισθητήρα έξω, ούτε όταν ο αέρας έξω είναι πιο υγρός. Υγρασία «ανάβει» 100% = κλειστό.</p>
+          <p class="note">Ίδια ώρα «από» και «έως» = όλο το 24ωρο. Η ελάχιστη θερμοκρασία ανάβει το θερμαντικό και εκτός ωραρίου. Ο ανεμιστήρας δεν ανάβει για υγρασία όταν η θερμοκρασία είναι κοντά στην ελάχιστη. Υγρασία «ανάβει» 100% = κλειστό.</p>
         </form>
       </section>
     </div>
@@ -223,7 +238,8 @@ footer button{border:0;background:none;color:var(--air);font-weight:600;cursor:p
 {
 const CFG = {
   url: 'wss://x9996a0d.ala.eu-central-1.emqxsl.com:8084/mqtt',
-  base: 'heater1'
+  base: 'heater1',
+  ver: 3
 };
 const T = { state: CFG.base + '/state', cmd: CFG.base + '/cmd', online: CFG.base + '/online', hist: CFG.base + '/history' };
 const $ = id => document.getElementById(id);
@@ -234,26 +250,26 @@ const store = {
 };
 
 const WHY = {
-  'starting':'Εκκίνηση…','heating':'Ζεσταίνει, κάτω από το όριο','target reached':'Έφτασε τον στόχο',
+  'starting':'Εκκίνηση…','heating':'Ζεσταίνει μέχρι το όριο','target reached':'Έφτασε τη θερμοκρασία στόχο',
+  'in range':'Μέσα στα όρια, σε αναμονή',
   'outside hours':'Εκτός ωραρίου','no time yet':'Περιμένει την ώρα από το internet',
-  'min temp protection':'Προστασία ελάχιστης θερμοκρασίας','anticipation':'Πρόβλεψη: σβήνει λίγο νωρίτερα',
+  'min temp protection':'Προστασία ελάχιστης θερμοκρασίας',
   'sensor error':'Σφάλμα αισθητήρα: σβηστό για ασφάλεια','safety max temp':'Ασφάλεια: πολύ υψηλή θερμοκρασία',
   'off':'Κλειστό από εσένα','manual on':'Αναμμένο χειροκίνητα','waiting min time':'Περιμένει τον ελάχιστο χρόνο (1 λεπτό)',
-  'exhaust warm air':'Βγάζει τον ζεστό αέρα έξω','bring warm air':'Φέρνει ζεστό αέρα μέσα','balanced':'Ισορροπία μέσα–έξω',
-  'too hot inside':'Πολύ ζέστη μέσα: εξαερισμός','too hot (no outside sensor)':'Πολύ ζέστη μέσα: εξαερισμός',
-  'idle (no outside sensor)':'Σε αναμονή (χωρίς αισθητήρα έξω)',
-  'humidity high':'Υψηλή υγρασία: εξαερισμός','too cold to vent':'Υψηλή υγρασία, αλλά πολύ κρύο για εξαερισμό',
-  'outside air wetter':'Υψηλή υγρασία, αλλά ο αέρας έξω είναι πιο υγρός'
+  'too hot':'Υψηλή θερμοκρασία: εξαερισμός','humidity high':'Υψηλή υγρασία: εξαερισμός',
+  'too cold to vent':'Υψηλή υγρασία, αλλά πολύ κρύο για εξαερισμό','idle':'Σε αναμονή'
 };
-const FIELDS = ['t_on','t_off','t_min','antic','f_on','f_off','f_max','h_on','h_off','s_start','s_end'];
+const FIELDS = ['t_on','t_off','t_min','f_on','f_off','h_on','h_off','s_start','s_end'];
 
 let client = null, user = '', st = null, stAt = 0, espOnline = null, hist = null;
-let connState = 'idle', lastErr = '', chartMode = 'T', formDirty = false, saving = false, sentSet = null, msgAtSubmit = '';
+let connState = 'idle', lastErr = '', rangeH = Number(store.get('tent_range')) || 24;
+let formDirty = false, saving = false, sentSet = null, msgAtSubmit = '', cursorIdx = null, geo = null;
 const pending = { heater: null, fan: null };
 
 /* ---------- helpers ---------- */
 const num = v => (v === null || v === undefined || v === '' || isNaN(Number(v))) ? null : Number(v);
 const f1 = v => num(v) === null ? '--' : Number(v).toFixed(1);
+const CSSV = () => { const cs = getComputedStyle(document.documentElement); return n => cs.getPropertyValue(n).trim(); };
 function toast(text){
   const t = $('toast'); t.textContent = text; t.classList.add('show');
   clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2600);
@@ -270,6 +286,7 @@ function upt(s){
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
   return (d ? d + 'μ ' : '') + h + 'ω ' + m + 'λ';
 }
+const hm = d => d.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 /* ---------- connection ---------- */
 function showLogin(msg){
@@ -314,11 +331,13 @@ function onMsg(topic, s){
   if (topic === T.online) { espOnline = s.trim() === '1'; render(); return; }
   let d; try { d = JSON.parse(s); } catch(e){ return; }
   if (topic === T.state) {
+    const settingsChanged = !st || JSON.stringify(st.set) !== JSON.stringify(d.set);
     st = d; stAt = Date.now();
     for (const dev of ['heater','fan']) if (pending[dev] && st[dev + '_mode'] === pending[dev].mode) pending[dev] = null;
     handleDeviceMsg();
     fillForm();
     render();
+    if (settingsChanged) drawChart();
   } else if (topic === T.hist) {
     hist = d; drawChart();
   }
@@ -345,15 +364,13 @@ function formValues(){
   return v;
 }
 function validate(v){
-  if (v.t_on === null || v.t_on < 5 || v.t_on > 30) return 'Το «ανάβει» πρέπει να είναι 5–30°C.';
-  if (v.t_off === null || v.t_off < v.t_on + 0.5 || v.t_off > 34) return 'Το «σβήνει» πρέπει να είναι τουλάχιστον 0.5° πάνω από το «ανάβει» και έως 34°C.';
-  if (v.t_min === null || v.t_min < 3 || v.t_min > v.t_on) return 'Η ελάχιστη πρέπει να είναι 3°C έως το «ανάβει».';
-  if (v.antic === null || v.antic < 0 || v.antic > 10) return 'Η πρόβλεψη πρέπει να είναι 0–10 λεπτά.';
-  if (v.f_on === null || v.f_on < 0.5 || v.f_on > 15) return 'Η διαφορά για ON πρέπει να είναι 0.5–15°C.';
-  if (v.f_off === null || v.f_off < 0 || v.f_off > v.f_on - 0.3) return 'Η διαφορά για OFF πρέπει να είναι μικρότερη από τη διαφορά για ON.';
-  if (v.f_max === null || v.f_max < 20 || v.f_max > 40) return 'Ο εξαερισμός πρέπει να είναι 20–40°C.';
-  if (v.h_on === null || v.h_on < 40 || v.h_on > 100) return 'Η υγρασία «ανάβει» πρέπει να είναι 40–100%.';
-  if (v.h_off === null || v.h_off < 30 || v.h_off > v.h_on - 2) return 'Η υγρασία «σβήνει» πρέπει να είναι 30% και τουλάχιστον 2% κάτω από το «ανάβει».';
+  if (v.t_on === null || v.t_on < 5 || v.t_on > 30) return 'Θερμαντικό «ανάβει»: 5–30°C.';
+  if (v.t_off === null || v.t_off < v.t_on + 0.5 || v.t_off > 34) return 'Θερμαντικό «σβήνει»: τουλάχιστον 0.5° πάνω από το «ανάβει» και έως 34°C.';
+  if (v.t_min === null || v.t_min < 3 || v.t_min > v.t_on) return 'Ελάχιστη: από 3°C έως το «ανάβει» του θερμαντικού.';
+  if (v.f_on === null || v.f_on < v.t_off + 1 || v.f_on > 40) return 'Ανεμιστήρας «ανάβει»: τουλάχιστον 1° πάνω από το «σβήνει» του θερμαντικού και έως 40°C.';
+  if (v.f_off === null || v.f_off < v.t_off || v.f_off > v.f_on - 0.5) return 'Ανεμιστήρας «σβήνει»: ανάμεσα στο «σβήνει» του θερμαντικού και 0.5° κάτω από το «ανάβει» του ανεμιστήρα.';
+  if (v.h_on === null || v.h_on < 40 || v.h_on > 100) return 'Υγρασία «ανάβει»: 40–100%.';
+  if (v.h_off === null || v.h_off < 30 || v.h_off > v.h_on - 2) return 'Υγρασία «σβήνει»: από 30% και τουλάχιστον 2% κάτω από το «ανάβει».';
   if (!/^\d{2}:\d{2}$/.test(v.s_start) || !/^\d{2}:\d{2}$/.test(v.s_end)) return 'Συμπλήρωσε σωστά το ωράριο.';
   return '';
 }
@@ -403,28 +420,25 @@ function render(){
   const ban = $('banner');
   let b = '';
   if (connState === 'online' && espOnline === false) b = 'Το ESP32 δεν είναι συνδεδεμένο στο internet. Ο θερμοστάτης συνεχίζει να δουλεύει μόνος του, αλλά δεν μπορείς να στείλεις εντολές.';
-  else if (st && st.in_ok === false) b = 'Σφάλμα αισθητήρα μέσα στην τέντα: το θερμαντικό μένει σβηστό για ασφάλεια.';
+  else if (st && st.ver !== CFG.ver) b = 'Το ESP32 έχει παλιό πρόγραμμα. Ανέβασε το νέο tent_controller.ino για να δουλέψει σωστά η σελίδα.';
+  else if (st && st.sensor_ok === false) b = st.sensor_found ? 'Σφάλμα αισθητήρα: το θερμαντικό μένει σβηστό για ασφάλεια.' : 'Ο αισθητήρας δεν βρέθηκε. Έλεγξε τα καλώδια (SDA D21, SCL D22, 3V3, GND). Το θερμαντικό μένει σβηστό.';
   else if (connState === 'offline' && lastErr) b = 'Πρόβλημα σύνδεσης: ' + lastErr;
   ban.textContent = b; ban.classList.toggle('show', !!b);
 
   $('clock').textContent = st ? ((st.time_ok ? st.time : '--:--') + (st.time_ok ? (st.in_hours ? ' · εντός ωραρίου' : ' · εκτός ωραρίου') : '')) : '';
 
-  const tin = st && st.in_ok ? num(st.t_in) : null;
-  $('tin').innerHTML = '';
-  $('tin').append(tin === null ? '--' : tin.toFixed(1));
-  const sup = document.createElement('sup'); sup.textContent = '°C'; $('tin').append(sup);
-  $('hin').textContent = st && st.in_ok && num(st.h_in) !== null ? Math.round(st.h_in) + '%' : '--%';
-
-  const ov = $('outVal');
-  if (!st) ov.textContent = '--';
-  else if (st.out_ok) ov.textContent = f1(st.t_out) + '°C · ' + Math.round(st.h_out) + '%';
-  else ov.textContent = st.out_present ? 'σφάλμα αισθητήρα' : 'δεν έχει συνδεθεί αισθητήρας';
+  const ok = st && st.sensor_ok;
+  const t = ok ? num(st.t) : null, h = ok ? num(st.h) : null;
+  const tEl = $('tNow'); tEl.textContent = t === null ? '--' : t.toFixed(1);
+  const sup = document.createElement('sup'); sup.textContent = '°C'; tEl.append(sup);
+  const hEl = $('hNow'); hEl.textContent = h === null ? '--' : h.toFixed(1);
+  const sm = document.createElement('small'); sm.textContent = '%'; hEl.append(sm);
 
   const mm = $('minmax'); mm.innerHTML = '';
   if (st) {
-    const add = (lab, a, bb) => { if (num(a) === null) return; const s = document.createElement('span'); s.append(lab + ' '); const bt = document.createElement('b'); bt.textContent = f1(a) + '° / ' + f1(bb) + '°'; s.append(bt); mm.append(s); };
-    add('Σήμερα μέσα min/max', st.min_in, st.max_in);
-    add('Έξω min/max', st.min_out, st.max_out);
+    const add = (lab, a, bb, u) => { if (num(a) === null) return; const s = document.createElement('span'); s.append(lab + ' '); const bt = document.createElement('b'); bt.textContent = f1(a) + u + ' / ' + f1(bb) + u; s.append(bt); mm.append(s); };
+    add('Σήμερα θερμ. min/max', st.min_t, st.max_t, '°');
+    add('υγρασία min/max', st.min_h, st.max_h, '%');
   }
 
   renderDev('heater', 'h', 'heat');
@@ -432,7 +446,8 @@ function render(){
 
   $('devInfo').textContent = st ? ('ESP32 σε λειτουργία ' + upt(st.uptime) + (num(st.rssi) !== null ? ' · WiFi ' + st.rssi + ' dBm' : '')) : '';
   $('userInfo').textContent = user ? 'Χρήστης: ' + user : '';
-  drawScale();
+  drawScales();
+  if (cursorIdx === null) updateReadout(null);
 }
 function renderDev(dev, p, kind){
   const on = st ? !!st[dev] : false;
@@ -449,128 +464,292 @@ function renderDev(dev, p, kind){
   });
 }
 
-/* ---------- the scale ---------- */
-function drawScale(){
-  const svg = $('scale'), W = svg.clientWidth || 340, H = svg.clientHeight || 118;
-  const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue(n).trim();
-  const set = st && st.set ? st.set : { t_on: 18, t_off: 20, t_min: 12, f_max: 30 };
-  const tin = st && st.in_ok ? num(st.t_in) : null, tout = st && st.out_ok ? num(st.t_out) : null;
-  let lo = 5, hi = 35;
-  [tin, tout].forEach(v => { if (v !== null) { lo = Math.min(lo, Math.floor(v - 2)); hi = Math.max(hi, Math.ceil(v + 2)); } });
-  const padL = 8, padR = 8, y = 62, h = 14;
-  const X = v => padL + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - padL - padR);
-  const ton = num(set.t_on), toff = num(set.t_off), fmax = num(set.f_max), tmin = num(set.t_min);
-  let g = '';
-  g += `<rect x="${padL}" y="${y}" width="${W - padL - padR}" height="${h}" rx="7" fill="${C('--bg')}" stroke="${C('--line')}"/>`;
-  if (ton !== null) g += `<rect x="${padL}" y="${y}" width="${X(ton) - padL}" height="${h}" rx="7" fill="${C('--ember-t')}"/>`;
-  if (ton !== null && toff !== null) g += `<rect x="${X(ton)}" y="${y}" width="${X(toff) - X(ton)}" height="${h}" fill="${C('--target')}" stroke="${C('--good')}" stroke-width="1.5"/>`;
-  if (fmax !== null) g += `<rect x="${X(fmax)}" y="${y}" width="${W - padR - X(fmax)}" height="${h}" rx="7" fill="${C('--air-t')}"/>`;
-  if (tmin !== null) g += `<line x1="${X(tmin)}" x2="${X(tmin)}" y1="${y - 4}" y2="${y + h + 4}" stroke="${C('--air')}" stroke-width="2"/>`;
-  const step = W < 420 ? 10 : 5;
+/* ---------- scales (current value against the limits) ---------- */
+function legend(el, items){
+  el.innerHTML = '';
+  items.forEach(([col, text, line]) => {
+    const s = document.createElement('span'), i = document.createElement('i');
+    if (line) { i.className = 'ln'; i.style.borderColor = col; } else i.style.background = col;
+    s.append(i, text); el.append(s);
+  });
+}
+function scaleSvg(svg, lo, hi, zones, marks, value, unit, step){
+  const C = CSSV();
+  const W = svg.clientWidth || 340, H = svg.clientHeight || 74;
+  const pL = 6, pR = 6, y = 30, h = 14;
+  const X = v => pL + (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * (W - pL - pR);
+  let g = `<rect x="${pL}" y="${y}" width="${W - pL - pR}" height="${h}" rx="7" fill="${C('--bg')}" stroke="${C('--line')}"/>`;
+  zones.forEach(([a, b, fill, stroke]) => {
+    if (a === null || b === null) return;
+    const x1 = X(a), x2 = X(b); if (x2 - x1 <= 0) return;
+    g += `<rect x="${x1}" y="${y}" width="${x2 - x1}" height="${h}" fill="${C(fill)}" ${stroke ? `stroke="${C(stroke)}" stroke-width="1.5"` : ''}/>`;
+  });
+  marks.forEach(([v, col]) => { if (v === null) return; g += `<line x1="${X(v)}" x2="${X(v)}" y1="${y - 3}" y2="${y + h + 3}" stroke="${C(col)}" stroke-width="2.5"/>`; });
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
-    g += `<line x1="${X(v)}" x2="${X(v)}" y1="${y + h + 3}" y2="${y + h + 9}" stroke="${C('--soft')}"/>`;
-    g += `<text x="${X(v)}" y="${y + h + 24}" font-size="12" text-anchor="middle" fill="${C('--soft')}">${v}°</text>`;
+    g += `<text x="${X(v)}" y="${y + h + 18}" font-size="12" text-anchor="middle" fill="${C('--soft')}">${v}${unit}</text>`;
   }
-  if (tout !== null) {
-    g += `<line x1="${X(tout)}" x2="${X(tout)}" y1="${y - 2}" y2="${y + h + 2}" stroke="${C('--air')}" stroke-width="3" stroke-linecap="round"/>`;
-    g += `<circle cx="${X(tout)}" cy="${y + h / 2}" r="5" fill="${C('--bg')}" stroke="${C('--air')}" stroke-width="2.5"/>`;
-  }
-  if (tin !== null) {
-    const x = X(tin), anchor = x < 40 ? 'start' : (x > W - 40 ? 'end' : 'middle');
-    g += `<line x1="${x}" x2="${x}" y1="${y - 14}" y2="${y + h + 2}" stroke="${C('--ink')}" stroke-width="3" stroke-linecap="round"/>`;
-    g += `<path d="M${x - 7} ${y - 20} L${x + 7} ${y - 20} L${x} ${y - 11} Z" fill="${C('--ink')}"/>`;
-    g += `<text x="${x}" y="${y - 28}" font-size="15" font-weight="700" text-anchor="${anchor}" fill="${C('--ink')}">μέσα ${tin.toFixed(1)}°</text>`;
+  if (value !== null) {
+    const x = X(value), anchor = x < 36 ? 'start' : (x > W - 36 ? 'end' : 'middle');
+    g += `<line x1="${x}" x2="${x}" y1="${y - 6}" y2="${y + h + 2}" stroke="${C('--ink')}" stroke-width="3" stroke-linecap="round"/>`;
+    g += `<path d="M${x - 6} ${y - 11} L${x + 6} ${y - 11} L${x} ${y - 3} Z" fill="${C('--ink')}"/>`;
+    g += `<text x="${x}" y="${y - 15}" font-size="14" font-weight="700" text-anchor="${anchor}" fill="${C('--ink')}">${value.toFixed(1)}${unit}</text>`;
   }
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = g;
-  const lg = $('legend');
-  lg.innerHTML = '';
-  const item = (col, text) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = col; s.append(i, text); lg.append(s); };
-  if (ton !== null) item(C('--ember-t'), 'Ζέσταμα ≤ ' + ton + '°');
-  if (ton !== null && toff !== null) item(C('--target'), 'Στόχος ' + ton + '–' + toff + '°');
-  if (fmax !== null) item(C('--air-t'), 'Εξαερισμός ≥ ' + fmax + '°');
-  if (tmin !== null) item(C('--air'), 'Ελάχιστη ' + tmin + '°');
 }
-const roScale = new ResizeObserver(() => drawScale()); roScale.observe($('scale'));
+function drawScales(){
+  const C = CSSV();
+  const set = st && st.set ? st.set : {};
+  const ok = st && st.sensor_ok;
+  const t = ok ? num(st.t) : null, h = ok ? num(st.h) : null;
+  const ton = num(set.t_on), toff = num(set.t_off), tmin = num(set.t_min), fon = num(set.f_on), foff = num(set.f_off);
+  let lo = 5, hi = 35;
+  if (t !== null) { lo = Math.min(lo, Math.floor(t - 2)); hi = Math.max(hi, Math.ceil(t + 2)); }
+  const W = $('scaleT').clientWidth || 340;
+  scaleSvg($('scaleT'), lo, hi,
+    [[lo, ton, '--ember-t'], [ton, toff, '--target', '--good'], [fon, hi, '--air-t']],
+    [[tmin, '--ember'], [foff, '--air']], t, '°', W < 420 ? 10 : 5);
+  const lg = [];
+  if (ton !== null) lg.push([C('--ember-t'), 'Ζέσταμα ≤ ' + ton + '°']);
+  if (ton !== null && toff !== null) lg.push([C('--target'), 'Στόχος ' + ton + '–' + toff + '°']);
+  if (fon !== null) lg.push([C('--air-t'), 'Ανεμιστήρας ≥ ' + fon + '°']);
+  if (foff !== null) lg.push([C('--air'), 'σβήνει ' + foff + '°']);
+  if (tmin !== null) lg.push([C('--ember'), 'Ελάχιστη ' + tmin + '°']);
+  legend($('legendT'), lg);
 
-/* ---------- 24h chart ---------- */
+  const hon = num(set.h_on), hoff = num(set.h_off);
+  let hlo = 30, hhi = 100;
+  if (h !== null) hlo = Math.min(hlo, Math.floor(h / 10) * 10);
+  scaleSvg($('scaleH'), hlo, hhi,
+    [[hon !== null && hon < 100 ? hon : null, hhi, '--air-t']],
+    [[hoff, '--air']], h, '%', (hhi - hlo) > 50 ? 20 : 10);
+  const lh = [];
+  if (hon !== null && hon < 100) lh.push([C('--air-t'), 'Ανεμιστήρας ≥ ' + hon + '%']);
+  else if (hon !== null) lh.push([C('--soft'), 'Ανεμιστήρας για υγρασία: κλειστό']);
+  if (hoff !== null && hon < 100) lh.push([C('--air'), 'σβήνει ' + hoff + '%']);
+  legend($('legendH'), lh);
+}
+const roScale = new ResizeObserver(() => drawScales()); roScale.observe($('scaleT'));
+
+/* ---------- history chart ---------- */
+function histData(){
+  if (!hist || !Array.isArray(hist.t)) return null;
+  const n = hist.t.length;
+  const iv = num(hist.interval) || 300, last = num(hist.last) || 0;
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    pts.push({
+      ago: (n - 1 - i) * iv,                                  // δευτερόλεπτα πριν από το τελευταίο σημείο
+      at: last ? new Date((last - (n - 1 - i) * iv) * 1000) : null,
+      t: num(hist.t[i]), h: num((hist.h || [])[i]),
+      heat: Number((hist.heat || [])[i]) === 1, fan: Number((hist.fan || [])[i]) === 1
+    });
+  }
+  const span = rangeH * 3600;
+  return { pts: pts.filter(p => p.ago <= span), iv, last, span };
+}
+function niceStep(range, target){
+  const raw = range / target, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
+}
 function drawChart(){
   const svg = $('chart'), empty = $('chartEmpty');
-  const cs = getComputedStyle(document.documentElement), C = n => cs.getPropertyValue(n).trim();
-  const W = svg.clientWidth || 340, H = svg.clientHeight || 240;
-  const lg = $('chartLegend'); lg.innerHTML = '';
-  const arr = k => (hist && Array.isArray(hist[k])) ? hist[k] : [];
-  const n = arr('t_in').length;
-  if (!hist || n < 2) {
-    svg.innerHTML = '';
+  const C = CSSV();
+  const W = svg.clientWidth || 340, H = svg.clientHeight || 420;
+  const D = histData();
+  if (!D || D.pts.length < 2) {
+    svg.innerHTML = ''; geo = null; $('chartLegend').innerHTML = '';
     empty.style.display = 'grid';
     empty.textContent = hist ? 'Το ιστορικό γεμίζει: ένα σημείο κάθε 5 λεπτά από την τελευταία επανεκκίνηση του ESP32.' : 'Περιμένω το ιστορικό από το ESP32…';
+    updateReadout(null);
     return;
   }
   empty.style.display = 'none';
-  const isT = chartMode === 'T';
-  const series = isT ? [{ k: 't_in', col: C('--ember'), name: 'Μέσα' }, { k: 't_out', col: C('--air'), name: 'Έξω', dash: '5 4' }]
-                     : [{ k: 'h_in', col: C('--air'), name: 'Υγρασία μέσα' }];
-  let vals = [];
-  series.forEach(s => arr(s.k).forEach(v => { if (num(v) !== null) vals.push(Number(v)); }));
-  const set = st && st.set ? st.set : null;
-  if (set) (isT ? ['t_on', 't_off'] : ['h_on', 'h_off']).forEach(k => { const v = num(set[k]); if (v !== null && v < 100) vals.push(v); });
-  if (!vals.length) vals = [0, 1];
-  let vmin = Math.min(...vals), vmax = Math.max(...vals);
-  const padv = isT ? 1 : 5; vmin = Math.floor(vmin - padv); vmax = Math.ceil(vmax + padv);
-  if (!isT) { vmin = Math.max(0, vmin); vmax = Math.min(100, vmax); }
-  const L = 34, R = 8, Tp = 10, stripH = 8, B = 44, plotB = H - B;
-  const X = i => L + i / (n - 1) * (W - L - R);
-  const Y = v => Tp + (vmax - v) / (vmax - vmin || 1) * (plotB - Tp);
+  const set = st && st.set ? st.set : {};
+  const P = D.pts;
+
+  // layout: temperature panel, humidity panel, two on/off rows, time axis
+  const L = 40, R = 10;
+  const rowH = 12, rowGap = 22, plots = H - 140;
+  const tTop = 18, tH = Math.round(plots * 0.56), hTop = tTop + tH + 30, hH = plots - tH;
+  const rowY = hTop + hH + 18, axisY = rowY + rowGap * 2 + 4;
+  const X = ago => L + (1 - ago / D.span) * (W - L - R);
+
+  // temperature range
+  const tv = P.map(p => p.t).filter(v => v !== null);
+  const dataMax = tv.length ? Math.max(...tv) : null;
+  ['t_on', 't_off'].forEach(k => { const v = num(set[k]); if (v !== null) tv.push(v); });
+  // τα όρια του ανεμιστήρα μπαίνουν στην κλίμακα μόνο όταν η θερμοκρασία πλησιάζει (αλλιώς «πατικώνουν» το γράφημα)
+  ['f_on', 'f_off'].forEach(k => { const v = num(set[k]); if (v !== null && dataMax !== null && dataMax >= v - 3) tv.push(v); });
+  let tmin = Math.min(...tv), tmax = Math.max(...tv);
+  if (!isFinite(tmin)) { tmin = 15; tmax = 25; }
+  const ts = niceStep(Math.max(tmax - tmin, 4), 4); tmin = Math.floor((tmin - 0.5) / ts) * ts; tmax = Math.ceil((tmax + 0.5) / ts) * ts;
+  const YT = v => tTop + (tmax - v) / (tmax - tmin) * tH;
+
+  // humidity range
+  const hv = P.map(p => p.h).filter(v => v !== null);
+  ['h_on', 'h_off'].forEach(k => { const v = num(set[k]); if (v !== null && v < 100) hv.push(v); });
+  let hmin = Math.min(...hv), hmax = Math.max(...hv);
+  if (!isFinite(hmin)) { hmin = 40; hmax = 80; }
+  const hs = niceStep(Math.max(hmax - hmin, 10), 3); hmin = Math.max(0, Math.floor((hmin - 2) / hs) * hs); hmax = Math.min(100, Math.ceil((hmax + 2) / hs) * hs);
+  const YH = v => hTop + (hmax - v) / (hmax - hmin) * hH;
+
   let g = '';
-  const ystep = (vmax - vmin) > 20 ? 10 : (vmax - vmin) > 8 ? 5 : 2;
-  for (let v = Math.ceil(vmin / ystep) * ystep; v <= vmax; v += ystep) {
-    g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${C('--line')}"/>`;
-    g += `<text x="${L - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="${C('--soft')}">${v}${isT ? '°' : '%'}</text>`;
+  const text = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 11}" ${o.w ? `font-weight="${o.w}"` : ''} text-anchor="${o.a || 'start'}" fill="${o.c || C('--soft')}">${s}</text>`;
+
+  // panel titles
+  g += text(L, tTop - 6, 'Θερμοκρασία °C', { size: 12, w: 600, c: C('--ink') });
+  g += text(L, hTop - 6, 'Υγρασία %', { size: 12, w: 600, c: C('--ink') });
+
+  // threshold bands/lines + grid, temperature
+  const ton = num(set.t_on), toff = num(set.t_off), fon = num(set.f_on), foff = num(set.f_off);
+  if (ton !== null && toff !== null) g += `<rect x="${L}" y="${YT(toff)}" width="${W - L - R}" height="${YT(ton) - YT(toff)}" fill="${C('--target')}"/>`;
+  for (let v = tmin; v <= tmax + 1e-9; v += ts) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${YT(v)}" y2="${YT(v)}" stroke="${C('--line')}"/>`;
+    g += text(L - 6, YT(v) + 4, (Math.round(v * 10) / 10) + '°', { a: 'end' });
   }
-  if (set) {
-    (isT ? [['t_on', C('--ember')], ['t_off', C('--good')]] : [['h_on', C('--air')], ['h_off', C('--good')]]).forEach(([k, col]) => {
-      const v = num(set[k]); if (v === null || v < vmin || v > vmax) return;
-      g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${col}" stroke-dasharray="3 4" opacity=".7"/>`;
-    });
-  }
-  series.forEach(s => {
-    let d = '', pen = false;
-    arr(s.k).forEach((v, i) => { const nv = num(v); if (nv === null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(nv).toFixed(1); pen = true; });
-    if (d) g += `<path d="${d}" fill="none" stroke="${s.col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" ${s.dash ? `stroke-dasharray="${s.dash}"` : ''}/>`;
-  });
-  const strip = (k, col, yy) => {
-    const a = arr(k); let i = 0;
-    while (i < a.length) {
-      if (Number(a[i]) === 1) { let j = i; while (j + 1 < a.length && Number(a[j + 1]) === 1) j++;
-        const x1 = X(i) - (W - L - R) / (n - 1) / 2, x2 = X(j) + (W - L - R) / (n - 1) / 2;
-        g += `<rect x="${Math.max(L, x1)}" y="${yy}" width="${Math.max(2, Math.min(W - R, x2) - Math.max(L, x1))}" height="${stripH}" rx="3" fill="${col}"/>`; i = j + 1; }
-      else i++;
-    }
+  const hline = (y, col) => {
+    g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
   };
-  g += `<line x1="${L}" x2="${W - R}" y1="${plotB + 4}" y2="${plotB + 4}" stroke="${C('--line')}"/>`;
-  strip('heat', C('--ember'), plotB + 8);
-  strip('fan', C('--air'), plotB + 8 + stripH + 3);
-  const last = num(hist.last), iv = num(hist.interval) || 300;
-  const labels = W < 420 ? 3 : 5;
-  for (let k = 0; k < labels; k++) {
-    const i = Math.round(k / (labels - 1) * (n - 1));
-    let txt;
-    if (last) { const t = new Date((last - (n - 1 - i) * iv) * 1000); txt = t.toLocaleTimeString('el-GR', { hour: '2-digit', minute: '2-digit' }); }
-    else { const hrs = ((n - 1 - i) * iv / 3600); txt = hrs < 0.05 ? 'τώρα' : '−' + hrs.toFixed(hrs < 10 ? 1 : 0) + 'ω'; }
-    const anchor = k === 0 ? 'start' : (k === labels - 1 ? 'end' : 'middle');
-    g += `<text x="${X(i)}" y="${H - 4}" font-size="11" text-anchor="${anchor}" fill="${C('--soft')}">${txt}</text>`;
+  if (fon !== null && fon <= tmax) hline(YT(fon), C('--air'));
+  if (foff !== null && foff <= tmax && foff >= tmin) hline(YT(foff), C('--good'));
+
+  // grid, humidity
+  const hon = num(set.h_on), hoff = num(set.h_off);
+  for (let v = hmin; v <= hmax + 1e-9; v += hs) {
+    g += `<line x1="${L}" x2="${W - R}" y1="${YH(v)}" y2="${YH(v)}" stroke="${C('--line')}"/>`;
+    g += text(L - 6, YH(v) + 4, Math.round(v) + '%', { a: 'end' });
   }
+  if (hon !== null && hon < 100 && hon <= hmax) hline(YH(hon), C('--air'));
+  if (hoff !== null && hon < 100 && hoff >= hmin) hline(YH(hoff), C('--good'));
+  const lg = [];
+  if (ton !== null && toff !== null) lg.push([C('--target'), 'Στόχος θερμαντικού ' + ton + '–' + toff + '°']);
+  lg.push([C('--air'), 'Ανεμιστήρας ανάβει' + (fon !== null ? ' ' + fon + '°' : '') + (hon !== null && hon < 100 ? ' / ' + hon + '%' : ''), true]);
+  lg.push([C('--good'), 'Ανεμιστήρας σβήνει' + (foff !== null ? ' ' + foff + '°' : '') + (hoff !== null && hon < 100 ? ' / ' + hoff + '%' : ''), true]);
+  lg.push([C('--ember'), 'Θερμαντικό αναμμένο']);
+  lg.push([C('--air'), 'Ανεμιστήρας αναμμένος']);
+  legend($('chartLegend'), lg);
+
+  // lines (with area under the line for readability)
+  const line = (key, Y, col, baseY) => {
+    let d = '', area = '', seg = [];
+    const flush = () => {
+      if (seg.length > 1) {
+        area += 'M' + seg[0][0] + ' ' + baseY + seg.map(s => 'L' + s[0] + ' ' + s[1]).join('') + 'L' + seg[seg.length - 1][0] + ' ' + baseY + 'Z';
+      }
+      seg = [];
+    };
+    P.forEach(p => {
+      const v = p[key]; if (v === null) { flush(); d += ' '; return; }
+      const x = X(p.ago).toFixed(1), y = Y(v).toFixed(1);
+      d += (seg.length ? 'L' : 'M') + x + ' ' + y; seg.push([x, y]);
+    });
+    flush();
+    if (area) g += `<path d="${area}" fill="${col}" opacity=".10"/>`;
+    if (d.trim()) g += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  };
+  line('t', YT, C('--ember'), tTop + tH);
+  line('h', YH, C('--air'), hTop + hH);
+
+  // on/off rows
+  const stepW = (W - L - R) * D.iv / D.span;
+  const row = (key, y, col, label) => {
+    g += `<rect x="${L}" y="${y}" width="${W - L - R}" height="${rowH}" rx="3" fill="${C('--bg')}"/>`;
+    let i = 0;
+    while (i < P.length) {
+      if (P[i][key]) {
+        let j = i; while (j + 1 < P.length && P[j + 1][key]) j++;
+        const x1 = Math.max(L, X(P[i].ago) - stepW / 2), x2 = Math.min(W - R, X(P[j].ago) + stepW / 2);
+        g += `<rect x="${x1}" y="${y}" width="${Math.max(2, x2 - x1)}" height="${rowH}" rx="2" fill="${col}"/>`;
+        i = j + 1;
+      } else i++;
+    }
+    g += text(L - 6, y + rowH - 1, label, { a: 'end', size: 10, w: 600, c: col });
+  };
+  row('heat', rowY, C('--ember'), 'Θερμ.');
+  row('fan', rowY + rowGap, C('--air'), 'Ανεμ.');
+
+  // time axis: whole hours
+  const hourStep = rangeH <= 3 ? 0.5 : rangeH <= 12 ? 2 : (W < 480 ? 6 : 3);
+  const tickSec = hourStep * 3600;
+  if (D.last) {
+    const lastMs = D.last * 1000, startMs = lastMs - D.span * 1000;
+    let t0 = new Date(startMs); t0.setMinutes(hourStep < 1 ? (t0.getMinutes() < 30 ? 30 : 60) : 60, 0, 0);
+    if (hourStep >= 1) { while (t0.getHours() % hourStep !== 0) t0 = new Date(t0.getTime() + 3600000); }
+    for (let tm = t0.getTime(); tm <= lastMs; tm += tickSec * 1000) {
+      const x = X((lastMs - tm) / 1000);
+      g += `<line x1="${x}" x2="${x}" y1="${tTop}" y2="${axisY}" stroke="${C('--line')}" stroke-dasharray="2 4"/>`;
+      g += text(x, axisY + 14, hm(new Date(tm)), { a: 'middle' });
+    }
+  } else {
+    for (let a = 0; a <= D.span; a += tickSec) {
+      const x = X(a);
+      g += `<line x1="${x}" x2="${x}" y1="${tTop}" y2="${axisY}" stroke="${C('--line')}" stroke-dasharray="2 4"/>`;
+      g += text(x, axisY + 14, a === 0 ? 'τώρα' : '−' + (a / 3600) + 'ω', { a: 'middle' });
+    }
+  }
+
+  // cursor layer
+  g += `<g id="cur" pointer-events="none"></g>`;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = g;
-  const item = (col, text, dash) => { const s = document.createElement('span'); const i = document.createElement('i'); i.style.background = col; if (dash) i.style.opacity = '.6'; s.append(i, text); lg.append(s); };
-  series.forEach(s => item(s.col, s.name, s.dash));
-  item(C('--ember'), 'Θερμαντικό αναμμένο (λωρίδα)');
-  item(C('--air'), 'Ανεμιστήρας αναμμένος (λωρίδα)');
+  geo = { X, YT, YH, P, L, R, W, tTop, axisY, rowY, rowGap, rowH, C };
+  if (cursorIdx !== null && cursorIdx >= P.length) cursorIdx = null;
+  drawCursor();
 }
+function drawCursor(){
+  const layer = document.getElementById('cur');
+  if (!geo || !layer) { updateReadout(null); return; }
+  const { X, YT, YH, P, tTop, axisY, C } = geo;
+  const idx = cursorIdx === null ? P.length - 1 : cursorIdx;
+  const p = P[idx]; if (!p) return;
+  const x = X(p.ago);
+  let g = '';
+  if (cursorIdx !== null) g += `<line x1="${x}" x2="${x}" y1="${tTop}" y2="${axisY}" stroke="${C('--ink')}" stroke-width="1.5"/>`;
+  if (p.t !== null) g += `<circle cx="${x}" cy="${YT(p.t)}" r="5" fill="${C('--ember')}" stroke="${C('--panel')}" stroke-width="2"/>`;
+  if (p.h !== null) g += `<circle cx="${x}" cy="${YH(p.h)}" r="5" fill="${C('--air')}" stroke="${C('--panel')}" stroke-width="2"/>`;
+  layer.innerHTML = g;
+  updateReadout(cursorIdx === null ? null : p);
+}
+function updateReadout(p){
+  const r = $('readout');
+  let when, t, h, heat, fan;
+  if (p) {
+    when = p.at ? hm(p.at) : ('πριν ' + Math.round(p.ago / 60) + ' λεπτά');
+    t = p.t; h = p.h; heat = p.heat; fan = p.fan;
+  } else {
+    if (!st) { r.innerHTML = ''; return; }
+    when = 'Τώρα'; t = st.sensor_ok ? num(st.t) : null; h = st.sensor_ok ? num(st.h) : null; heat = !!st.heater; fan = !!st.fan;
+  }
+  r.innerHTML = '';
+  const span = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; r.append(s); return s; };
+  span('when', when);
+  span('v', (t === null ? '--' : t.toFixed(1)) + '°C').style.color = getComputedStyle(document.documentElement).getPropertyValue('--ember');
+  span('v', (h === null ? '--' : h.toFixed(1)) + '%').style.color = getComputedStyle(document.documentElement).getPropertyValue('--air');
+  span('tag heat' + (heat ? ' on' : ''), 'Θερμαντικό ' + (heat ? 'ON' : 'OFF'));
+  span('tag fan' + (fan ? ' on' : ''), 'Ανεμιστήρας ' + (fan ? 'ON' : 'OFF'));
+}
+function pointerToIdx(ev){
+  if (!geo) return null;
+  const svg = $('chart'), rect = svg.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (geo.W / rect.width);
+  if (x < geo.L - 10 || x > geo.W - geo.R + 10) return null;
+  let best = null, bd = Infinity;
+  geo.P.forEach((p, i) => { const d = Math.abs(geo.X(p.ago) - x); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+const box = $('chartBox');
+box.addEventListener('pointerdown', ev => { ev.stopPropagation(); cursorIdx = pointerToIdx(ev); drawCursor(); });
+box.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons || ev.pressure > 0) { const i = pointerToIdx(ev); if (i !== null) { cursorIdx = i; drawCursor(); } } });
+box.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { cursorIdx = null; drawCursor(); } });
+document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target) && cursorIdx !== null) { cursorIdx = null; drawCursor(); } });
+
 const roChart = new ResizeObserver(() => drawChart()); roChart.observe($('chart'));
-$('tabT').addEventListener('click', () => { chartMode = 'T'; $('tabT').setAttribute('aria-pressed', 'true'); $('tabH').setAttribute('aria-pressed', 'false'); drawChart(); });
-$('tabH').addEventListener('click', () => { chartMode = 'H'; $('tabH').setAttribute('aria-pressed', 'true'); $('tabT').setAttribute('aria-pressed', 'false'); drawChart(); });
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  rangeH = Number(b.dataset.h); store.set('tent_range', String(rangeH)); cursorIdx = null;
+  syncTabs(); drawChart();
+}));
+function syncTabs(){ document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.h) === rangeH ? 'true' : 'false')); }
 
 /* ---------- login / logout ---------- */
 $('loginForm').addEventListener('submit', e => {
@@ -595,6 +774,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', () => { render(); drawChart(); }); }
 
 /* ---------- start ---------- */
+if (![3, 12, 24].includes(rangeH)) rangeH = 24;
+syncTabs();
 const su = store.get('tent_user'), sp = store.get('tent_pass');
 if (su) $('lUser').value = su;
 render();
